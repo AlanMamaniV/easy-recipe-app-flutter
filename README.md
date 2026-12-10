@@ -1,6 +1,35 @@
 # Easy Recipe
 
-Aplicación Flutter estructurada con **Feature-First + Clean Architecture / DDD-lite (`domain`, `application`, `infrastructure`, `presentation`) + MVVM (`ChangeNotifier` + `ListenableBuilder`)**, inyección de dependencias con **`get_it`** y persistencia local de favoritos con **`sqflite`**.
+Aplicación móvil desarrollada en **Flutter** para explorar recetas culinarias, consultar su detalle paso a paso, guardar favoritos localmente sin conexión, administrar una lista remota **"Por cocinar"** y publicar comentarios con calificación.
+
+---
+
+## Funcionalidades principales
+
+* **Bienvenida e inicio de sesión:** pantalla de onboarding con fondo ilustrado y autenticación mediante JWT (`POST /api/users/login`).
+* **Catálogo de recetas:** listado reactivo consumido desde API REST (`GET /api/recipes`) con tarjetas reutilizables y animación `Hero`.
+* **Detalle de receta:** ingredientes, instrucciones paso a paso, calificación, dificultad y tipo de cocina (`GET /api/recipes/{id}`).
+* **Favoritos locales (SQLite):** guardado persistente en el dispositivo mediante `sqflite` y patrón DAO.
+* **Lista "Por cocinar" remota:** sincronización por usuario autenticado con `GET /api/to_cook` y `POST /api/to_cook`.
+* **Comentarios y reseñas:** lectura (`GET /api/comments/{recipeId}`) y publicación de comentarios con calificación de 1 a 5 estrellas (`POST /api/comments`).
+
+---
+
+## Arquitectura y tecnologías
+
+El proyecto combina **Feature-First**, **Clean Architecture con nomenclatura DDD-lite** (`domain`, `application`, `infrastructure`, `presentation`) y el patrón **MVVM** (`ChangeNotifier` + `ListenableBuilder`).
+
+* **UI y estado:** Flutter Material 3 (`ChangeNotifier` + `ListenableBuilder`)
+* **Consumo HTTP:** `http`
+* **Base de datos local:** `sqflite` + `path`
+* **Inyección de dependencias:** `get_it`
+* **Íconos de aplicación:** `flutter_launcher_icons`
+
+```text
+presentation  ──▶  application  ──▶  domain
+                                       ▲
+infrastructure ────────────────────────┘ (implementa contratos de domain)
+```
 
 ---
 
@@ -8,66 +37,78 @@ Aplicación Flutter estructurada con **Feature-First + Clean Architecture / DDD-
 
 ```text
 lib/
-├── main.dart                                  # Inicializa DI y lanza MaterialApp
+├── main.dart                                  # Inicializa GetIt y lanza MaterialApp
 ├── core/
-│   ├── app_database.dart                      # SQLite local (tabla favorites)
-│   ├── app_session.dart                       # URL base del API y token JWT activo
-│   ├── theme.dart                             # Tema Material 3 (claro/oscuro)
-│   └── di/dependency_injection.dart           # Registro de dependencias con GetIt
+│   ├── app_database.dart                      # Configuración y apertura lazy de SQLite
+│   ├── app_session.dart                       # URL base del backend y token JWT activo
+│   ├── theme.dart                             # Tema Material 3 (claro y oscuro)
+│   └── di/
+│       └── dependency_injection.dart          # Contenedor de dependencias con GetIt
 └── features/
-    ├── onboarding/onboarding_page.dart        # Pantalla de bienvenida con fondo
-    ├── auth/login_page.dart                   # Inicio de sesión (POST /api/users/login)
-    ├── main/main_page.dart                    # NavigationBar (Recetas, Favoritos, Por cocinar)
-    ├── home/                                  # GET /api/recipes y GET /api/recipes/{id}
-    ├── favorites/                             # Favoritos locales en SQLite
-    ├── to_cook/                               # GET y POST /api/to_cook (Bearer JWT)
-    └── comments/                              # GET /api/comments/{id} y POST /api/comments (Bearer JWT)
+    ├── onboarding/
+    │   └── onboarding_page.dart               # Pantalla de bienvenida
+    ├── auth/
+    │   └── login_page.dart                    # Inicio de sesión JWT
+    ├── main/
+    │   └── main_page.dart                     # Navegación principal (NavigationBar)
+    ├── home/                                  # Catálogo y detalle de recetas
+    │   ├── domain/
+    │   ├── application/
+    │   ├── infrastructure/
+    │   └── presentation/
+    ├── favorites/                             # Favoritos locales con SQLite
+    │   ├── domain/
+    │   ├── application/
+    │   ├── infrastructure/
+    │   └── presentation/
+    ├── to_cook/                               # Lista remota "Por cocinar"
+    │   ├── domain/
+    │   ├── application/
+    │   ├── infrastructure/
+    │   └── presentation/
+    └── comments/                              # Comentarios y calificaciones
+        ├── domain/
+        ├── application/
+        ├── infrastructure/
+        └── presentation/
 ```
 
 ---
 
-## Guía rápida: ¿Qué cambiar si te dan otra API?
+## Endpoints consumidos
 
-Gracias a la arquitectura en capas, **solo necesitas tocar `core/app_session.dart` y la capa `infrastructure/remote/`** (salvo que cambien los campos que quieres mostrar en pantalla). Sigue estos 5 pasos en orden:
+Servidor base: `https://recipeapp-frgjf0fdcna7gtck.eastus-01.azurewebsites.net`
 
-### 1. Cambiar la URL base del servidor
-* Archivo: `lib/core/app_session.dart`
-* Modifica `AppSession.baseUrl` con el nuevo dominio de tu API (sin `/` al final).
-* Si la nueva API usa otra cabecera de autenticación (por ejemplo `x-api-key` en vez de `Authorization: Bearer`), ajústala en el getter `AppSession.headers`.
-
-### 2. Actualizar el Login (si la nueva API requiere JWT)
-* Archivo: `lib/features/auth/login_page.dart`
-* Cambia la ruta `/api/users/login` por la nueva ruta de login.
-* Ajusta las claves del `body` (por ejemplo `username` en lugar de `email`) y la clave del token en la respuesta (`data['token']` o `data['accessToken']`).
-* Si la nueva API es 100% pública y no tiene login, simplemente haz que el botón de `LoginPage` navegue directo a `MainPage`.
-
-### 3. Actualizar las rutas HTTP en los clientes `*_api.dart`
-Cada feature tiene su cliente HTTP en `infrastructure/remote/`:
-* **Listado y detalle:** `lib/features/home/infrastructure/remote/recipe_api.dart`
-  * Cambia `/api/recipes` y `/api/recipes/$id`.
-  * Revisa cómo viene la lista en el JSON: si la nueva API devuelve un arreglo directo `[...]` en vez de `{"results": [...]}`, cambia `json['results']` por `jsonDecode(response.body) as List<dynamic>`.
-* **Lista remota protegida:** `lib/features/to_cook/infrastructure/remote/to_cook_api.dart`
-  * Cambia `/api/to_cook` y la clave del cuerpo (`recipeId`) según el Swagger de la nueva API.
-* **Comentarios:** `lib/features/comments/infrastructure/remote/comment_api.dart`
-  * Cambia `/api/comments/$recipeId` y `/api/comments`, además de las claves del `POST` (`eventId`, `comment`, `rating`).
-
-### 4. Adaptar los DTOs (`*_dto.dart`) al nuevo JSON
-* `lib/features/home/infrastructure/remote/recipe_dto.dart`
-* `lib/features/comments/infrastructure/remote/comment_dto.dart`
-* En `fromJson(...)`, reemplaza los nombres de las claves JSON por los de la nueva API (por ejemplo, si el título viene como `title` en vez de `name`, o la imagen como `imageUrl` en vez de `image`).
-* El método `toDomain()` sigue traduciendo hacia tus entidades `Recipe` y `RecipeComment`, de modo que `application/` y `presentation/` **no se rompen**.
-
-### 5. Solo si la nueva API trae campos nuevos para la UI
-1. Agrega el campo en la entidad de `domain/` (ej. `Recipe`).
-2. Mapea el campo en el DTO (`*_dto.dart`).
-3. Muéstralo en la vista de `presentation/` (`RecipeCard` o `RecipeDetailPage`).
+| Método | Ruta | Descripción | Auth |
+| --- | --- | --- | --- |
+| `POST` | `/api/users/login` | Autentica al usuario y devuelve JWT | Pública |
+| `GET` | `/api/recipes` | Lista todas las recetas disponibles | Pública |
+| `GET` | `/api/recipes/{id}` | Obtiene el detalle de una receta por ID | Pública |
+| `GET` | `/api/to_cook` | Obtiene la lista "Por cocinar" del usuario | Bearer JWT |
+| `POST` | `/api/to_cook` | Agrega o quita una receta en "Por cocinar" | Bearer JWT |
+| `GET` | `/api/comments/{recipeId}` | Lista los comentarios de una receta | Pública |
+| `POST` | `/api/comments` | Publica un comentario y calificación | Bearer JWT |
 
 ---
 
-## Cómo subir a tu repositorio de GitHub
+## Requisitos y ejecución
 
-```bash
-git remote add origin https://github.com/TU_USUARIO/easy_recipe.git
-git push -u origin main
-git push -u origin develop
-```
+1. Tener instalado **Flutter SDK** (Dart `^3.13.7`) y un emulador Android/iOS o dispositivo físico.
+2. Instalar dependencias:
+   ```bash
+   flutter pub get
+   ```
+3. Ejecutar la aplicación:
+   ```bash
+   flutter run
+   ```
+4. Verificar análisis estático:
+   ```bash
+   flutter analyze
+   ```
+
+---
+
+## Documentación adicional
+
+Para consultar el orden recomendado de creación de capas y referencia de desarrollo, revisa [GUIA_DESARROLLO.md](GUIA_DESARROLLO.md).
