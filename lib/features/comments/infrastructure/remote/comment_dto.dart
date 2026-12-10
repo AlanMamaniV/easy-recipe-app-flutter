@@ -22,6 +22,8 @@ class CommentDto {
   /// Nombre o correo del autor si el servidor lo envía.
   final String? authorName;
 
+  // CAMBIAR SEGÚN API: Ajusta las claves JSON ('comment', 'rating', 'author'/'email')
+  // según la respuesta real de tu nueva API.
   /// Deserializa un objeto JSON del listado de comentarios.
   factory CommentDto.fromJson(Map<String, dynamic> json, int recipeId) {
     return CommentDto(

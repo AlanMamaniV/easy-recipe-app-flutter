@@ -46,6 +46,9 @@ class RecipeDto {
   /// Tipo de cocina.
   final String cuisine;
 
+  // CAMBIAR SEGÚN API: Reemplaza las claves JSON ('name', 'image', 'rating', etc.)
+  // por los nombres exactos que devuelva tu nueva API.
+  // Gracias a toDomain(), si mantienes los mismos campos en Recipe, el resto de la app no se rompe.
   /// Convierte un mapa JSON en [RecipeDto].
   factory RecipeDto.fromJson(Map<String, dynamic> json) {
     return RecipeDto(

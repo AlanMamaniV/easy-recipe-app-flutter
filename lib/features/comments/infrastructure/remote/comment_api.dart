@@ -9,6 +9,8 @@ import 'comment_dto.dart';
 class CommentApi {
   /// Obtiene los comentarios de la receta [recipeId].
   Future<List<CommentDto>> getComments(int recipeId) async {
+    // CAMBIAR SEGÚN API: Ajusta '/api/comments/$recipeId' si tu nueva API usa otra ruta
+    // (ej. '/api/recipes/$recipeId/reviews').
     final response = await http.get(
       Uri.parse('${AppSession.baseUrl}/api/comments/$recipeId'),
     );
@@ -31,6 +33,8 @@ class CommentApi {
     required String comment,
     required int rating,
   }) async {
+    // CAMBIAR SEGÚN API: Revisa en tu Swagger si el campo ID se llama 'eventId',
+    // 'recipeId' o 'itemId', y si el texto se llama 'comment' o 'content'.
     final response = await http.post(
       Uri.parse('${AppSession.baseUrl}/api/comments'),
       headers: AppSession.headers,
