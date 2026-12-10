@@ -116,68 +116,56 @@ Para consultar el orden recomendado de creación de capas y referencia de desarr
 
 
 import 'package:flutter/material.dart';
-import 'package:get_it/get_it.dart';
 
+
+
+
+
+import 'package:flutter/material.dart';
 import '../domain/song.dart';
-import '../application/song_service.dart';
 
-class SongListPage extends StatelessWidget {
-  const SongListPage({super.key});
+class SongDetailPage extends StatelessWidget {
+  final Song song;
+
+  const SongDetailPage({
+    super.key,
+    required this.song,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final service = GetIt.instance<SongService>();
-
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Canciones'),
+        title: const Text('Detalle de canción'),
       ),
-      body: FutureBuilder<List<Song>>(
-        future: service.getSongs(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(
-              child: CircularProgressIndicator(),
-            );
-          }
-
-          if (snapshot.hasError) {
-            return const Center(
-              child: Text('Error al cargar canciones'),
-            );
-          }
-
-          final songs = snapshot.data ?? [];
-
-          if (songs.isEmpty) {
-            return const Center(
-              child: Text('No hay canciones disponibles'),
-            );
-          }
-
-          return ListView.builder(
-            itemCount: songs.length,
-            itemBuilder: (context, index) {
-              final song = songs[index];
-
-              return ListTile(
-                leading: Image.network(
-                  song.image,
-                  width: 55,
-                  height: 55,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) {
-                    return const Icon(Icons.music_note, size: 40);
-                  },
-                ),
-                title: Text(song.title),
-                subtitle: Text(
-                  '${song.artist} • ${song.album}',
-                ),
-              );
-            },
-          );
-        },
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Image.network(
+                song.image,
+                height: 220,
+                width: 220,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) {
+                  return const Icon(Icons.music_note, size: 100);
+                },
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              song.title,
+              style: const TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            Text('Artista: ${song.artist}'),
+            Text('Álbum: ${song.album}'),
+          ],
+        ),
       ),
     );
   }
