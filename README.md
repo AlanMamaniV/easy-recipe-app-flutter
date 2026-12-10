@@ -112,3 +112,73 @@ Servidor base: `https://recipeapp-frgjf0fdcna7gtck.eastus-01.azurewebsites.net`
 ## Documentación adicional
 
 Para consultar el orden recomendado de creación de capas y referencia de desarrollo, revisa [GUIA_DESARROLLO.md](GUIA_DESARROLLO.md).
+
+
+
+import 'package:flutter/material.dart';
+import 'package:get_it/get_it.dart';
+
+import '../domain/song.dart';
+import '../application/song_service.dart';
+
+class SongListPage extends StatelessWidget {
+  const SongListPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final service = GetIt.instance<SongService>();
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Canciones'),
+      ),
+      body: FutureBuilder<List<Song>>(
+        future: service.getSongs(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(
+              child: CircularProgressIndicator(),
+            );
+          }
+
+          if (snapshot.hasError) {
+            return const Center(
+              child: Text('Error al cargar canciones'),
+            );
+          }
+
+          final songs = snapshot.data ?? [];
+
+          if (songs.isEmpty) {
+            return const Center(
+              child: Text('No hay canciones disponibles'),
+            );
+          }
+
+          return ListView.builder(
+            itemCount: songs.length,
+            itemBuilder: (context, index) {
+              final song = songs[index];
+
+              return ListTile(
+                leading: Image.network(
+                  song.image,
+                  width: 55,
+                  height: 55,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) {
+                    return const Icon(Icons.music_note, size: 40);
+                  },
+                ),
+                title: Text(song.title),
+                subtitle: Text(
+                  '${song.artist} • ${song.album}',
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
