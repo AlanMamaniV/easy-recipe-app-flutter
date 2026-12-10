@@ -170,3 +170,36 @@ class SongDetailPage extends StatelessWidget {
     );
   }
 }
+
+
+
+
+
+
+import 'package:flutter/material.dart';
+
+import 'core/di/dependency_injection.dart';
+import 'core/theme.dart';
+import 'features/onboarding/onboarding_page.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  setupDependencies();
+  runApp(const MainApp());
+}
+
+class MainApp extends StatelessWidget {
+  const MainApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'Song App',
+      theme: AppTheme.lightHighContrast(),
+      darkTheme: AppTheme.darkHighContrast(),
+      themeMode: ThemeMode.system,
+      home: const OnboardingPage(),
+    );
+  }
+}
