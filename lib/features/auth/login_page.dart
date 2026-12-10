@@ -19,6 +19,7 @@ class LoginPage extends StatefulWidget {
 }
 
 class _LoginPageState extends State<LoginPage> {
+  // CAMBIAR SEGÚN API: Si tienes un usuario de prueba distinto, cámbialo aquí o déjalo vacío.
   final _emailController = TextEditingController(text: 'string');
   final _passwordController = TextEditingController(text: 'string');
   bool _isLoading = false;
@@ -39,6 +40,9 @@ class _LoginPageState extends State<LoginPage> {
     });
 
     try {
+      // CAMBIAR SEGÚN API: Ajusta la ruta del endpoint de login (ej. /api/auth/login)
+      // y los nombres de los campos en el body (ej. 'username' en vez de 'email').
+      // Si tu nueva API NO tiene login, borra este http.post y navega directo a MainPage.
       final response = await http.post(
         Uri.parse('${AppSession.baseUrl}/api/users/login'),
         headers: const {'Content-Type': 'application/json'},
@@ -50,6 +54,7 @@ class _LoginPageState extends State<LoginPage> {
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body) as Map<String, dynamic>;
+        // CAMBIAR SEGÚN API: Verifica si el token viene como 'token', 'accessToken' o 'jwt'.
         AppSession.token = data['token'] as String?;
         if (!mounted) return;
         Navigator.of(context).pushReplacement(
